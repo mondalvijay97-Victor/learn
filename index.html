@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LearnAtlas</title>
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--ink:#14231f;--mut:#5d6b66;--line:#dbe2df;--acc:#0b6e5a;--on:#fff;--soft:#e3f1ec;--warn:#8a5a00;--wbg:#fdf0d2}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1513;--card:#16201d;--ink:#e8efec;--mut:#9aaaa4;--line:#2a3833;--acc:#4fc3a5;--on:#06231c;--soft:#1c322c;--warn:#f0c46a;--wbg:#33290f}}
+:root[data-theme=dark]{--bg:#0e1513;--card:#16201d;--ink:#e8efec;--mut:#9aaaa4;--line:#2a3833;--acc:#4fc3a5;--on:#06231c;--soft:#1c322c;--warn:#f0c46a;--wbg:#33290f}
+:root[data-theme=light]{--bg:#f3f5f4;--card:#fff;--ink:#14231f;--mut:#5d6b66;--line:#dbe2df;--acc:#0b6e5a;--on:#fff;--soft:#e3f1ec;--warn:#8a5a00;--wbg:#fdf0d2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+a{color:var(--acc)}
+h1{font-size:1.6rem;margin:.2em 0}h2{font-size:1.2rem;margin:1.4em 0 .5em}h3{font-size:1rem;margin:0}
+.mut{color:var(--mut);font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:10px 12px;min-height:44px}
+input,select,textarea{width:100%}textarea{min-height:90px}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+.pri{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:block;font-size:.85rem;color:var(--mut)}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tag{font-size:.75rem;border-radius:99px;padding:1px 8px;background:var(--soft)}
+.tag.w{background:var(--wbg);color:var(--warn)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--acc)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);z-index:5}
+nav button{flex:1;border:0;border-radius:0;background:none;min-height:56px;font-size:.85rem;color:var(--mut)}
+nav button[aria-current=page]{color:var(--acc);font-weight:700;box-shadow:inset 0 3px var(--acc)}
+main{max-width:900px;margin:auto;padding:16px 16px 90px}
+summary{cursor:pointer;padding:6px 0;min-height:36px}
+.res{padding:8px 0;border-top:1px solid var(--line)}
+.done h3{text-decoration:line-through;color:var(--mut)}
+.chk{width:26px;height:26px;min-height:0;flex:none;accent-color:var(--acc)}
+.msg{white-space:pre-wrap;border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--card);border:1px solid var(--line)}
+.msg.me{background:var(--soft);margin-left:12%}
+#status:not(:empty){position:sticky;top:0;background:var(--wbg);color:var(--warn);padding:8px 16px;z-index:4;font-size:.9rem}
+@media(min-width:800px){nav{top:0;bottom:auto;justify-content:center;border-bottom:1px solid var(--line)}nav button{flex:0 0 150px}main{padding-top:76px}#status:not(:empty){top:57px}}
+</style>
+</head>
+<body>
+<nav id="nav" aria-label="Main"></nav>
+<main>
+<div id="status" role="status"></div>
+<section id="v-learn">
+<h1>What do you want to learn?</h1>
+<p class="mut">Any subject. You get a 7-step study template with ready-made searches for free resources. Add the links you like.</p>
+<form id="f" class="card">
+<label>Subject<input id="subject" required placeholder="e.g. Digital marketing, Spoken English, Supply chain"></label>
+<div class="grid" style="margin-top:10px">
+<label>Hours per week<input id="hours" type="number" min="1" max="60" value="7"></label>
+</div>
+<p class="row"><button class="pri" id="build">Build my plan</button></p>
+</form>
+<div class="card"><h3>Ready now: Data Analytics</h3><p class="mut">Excel → SQL → Python → Power BI/Tableau → Data Engineering → ML and GenAI, with projects.</p><button class="pri" data-open="da">Open the path</button></div>
+</section>
+<section id="v-paths" hidden></section>
+<section id="v-path" hidden></section>
+<section id="v-dash" hidden></section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==="class")e.className=v;else if(a.startsWith("on"))e[a]=v;else if(a in e&&a!=="list")e[a]=v;else e.setAttribute(a,v)}e.append(...k.filter(x=>x!=null&&x!==false));return e};
+const R=(title,url,type,cost,note,checked)=>({title,url,type,cost,note,checked});
+const T=(id,name,hours,objective,exercise,doneWhen,res)=>({id,name,hours,objective,exercise,doneWhen,resources:res});
+const DA={id:"da",title:"Data Analytics",builtin:true,stages:[
+{name:"1. Spreadsheets",topics:[
+T("xl","Excel basics",15,"Clean, sort, filter and summarise a sheet","Build a monthly order summary from sample data","You can make a pivot table without help",[R("Excel help and learning","https://support.microsoft.com/en-us/excel","Docs + video","Free"),R("Microsoft Learn: Excel modules","https://learn.microsoft.com/en-us/training/browse/?terms=excel","Modules","Free")]),
+T("xla","Advanced Excel",15,"XLOOKUP, Power Query, pivots, dashboards","Automate a weekly report with Power Query","Refreshing the data updates the whole report",[R("Microsoft Learn: Power Query","https://learn.microsoft.com/en-us/power-query/","Docs","Free")])]},
+{name:"2. Databases and SQL",topics:[
+T("sql","SQL",20,"SELECT, WHERE, GROUP BY, JOIN, window functions","Answer 20 business questions with queries","You can write a 3-table join from scratch",[R("SQLBolt","https://sqlbolt.com","Interactive","Free"),R("Kaggle: Intro to SQL","https://www.kaggle.com/learn/intro-to-sql","Interactive","Free","Free completion certificate"),R("Kaggle: Advanced SQL","https://www.kaggle.com/learn/advanced-sql","Interactive","Free"),R("Harvard CS50 SQL","https://cs50.harvard.edu/sql/","University course","Free","Verified certificate is paid")]),
+T("my","MySQL",8,"Create tables and load data in MySQL","Load a CSV and query it","Your database runs on your machine",[R("MySQL official tutorial","https://dev.mysql.com/doc/refman/8.4/en/tutorial.html","Docs","Free")]),
+T("pg","PostgreSQL",8,"Types, constraints, views, indexes","Design a 4-table order database","Keys and relationships are enforced",[R("PostgreSQL official tutorial","https://www.postgresql.org/docs/current/tutorial.html","Docs","Free")])]},
+{name:"3. Python for data",topics:[
+T("py","Python",25,"Variables, loops, functions, files","Write a script that renames and merges files","You can write a function unaided",[R("Kaggle: Python","https://www.kaggle.com/learn/python","Interactive","Free"),R("Harvard CS50 Python","https://cs50.harvard.edu/python/","University course","Free","Verified certificate is paid"),R("freeCodeCamp curriculum","https://www.freecodecamp.org/learn/","Interactive","Free","Free certification")]),
+T("np","NumPy",6,"Arrays and fast calculations","Compute delivery-time statistics with arrays","You avoid loops for array maths",[R("NumPy for absolute beginners","https://numpy.org/doc/stable/user/absolute_beginners.html","Docs","Free")]),
+T("pd","Pandas",15,"Load, filter, group, merge tables","Rebuild an Excel pivot report in Pandas","Same totals as your Excel version",[R("Kaggle: Pandas","https://www.kaggle.com/learn/pandas","Interactive","Free"),R("Pandas getting started","https://pandas.pydata.org/docs/getting_started/index.html","Docs","Free")]),
+T("cl","Data cleaning",8,"Missing values, dates, duplicates, typos","Clean a messy public dataset","Every change is documented",[R("Kaggle: Data Cleaning","https://www.kaggle.com/learn/data-cleaning","Interactive","Free")])]},
+{name:"4. Statistics and visualisation",topics:[
+T("st","Statistics",30,"Averages, spread, probability, testing, regression","Test whether two groups really differ","You can explain a p-value plainly",[R("Khan Academy: Statistics and probability","https://www.khanacademy.org/math/statistics-probability","Video + practice","Free"),R("OpenStax: Introductory Statistics 2e","https://openstax.org/details/books/introductory-statistics-2e","Textbook PDF","Free","Open licence")]),
+T("dv","Data visualisation",8,"Choose the right chart","Redesign 3 confusing charts","A colleague reads each in 5 seconds",[R("Kaggle: Data Visualization","https://www.kaggle.com/learn/data-visualization","Interactive","Free")])]},
+{name:"5. BI tools",topics:[
+T("pbi","Power BI",30,"Power Query, data model, DAX, reports","Build a courier performance dashboard","Published report with slicers",[R("Microsoft Learn: Power BI","https://learn.microsoft.com/en-us/training/powerplatform/power-bi","Modules","Free"),R("PL-300 certification study guide","https://learn.microsoft.com/en-us/certifications/resources/study-guides/PL-300","Exam guide","Conditional","Guide is free; exam is paid",1)]),
+T("tb","Tableau",15,"Connect, visualise, build dashboards","Publish one dashboard to Tableau Public","You have a public portfolio link",[R("Tableau free training videos","https://www.tableau.com/learn/training","Video","Free","",1),R("Tableau Public","https://public.tableau.com","Tool","Free","Published work is public")]),
+T("ds","Data Studio (formerly Looker Studio)",6,"Connect Google Sheets and share reports","Turn a Sheet into a live dashboard","Team can open the shared report",[R("Data Studio official guide","https://docs.cloud.google.com/data-studio/welcome?hl=en","Docs","Free","No-cost edition; Pro is paid",1)]),
+T("bi","Business Intelligence",6,"KPIs, facts, dimensions, reporting design","Define 10 KPIs for an operations team","Each KPI has a formula and owner",[R("Kimball modelling techniques","https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/","Reference","Free")])]},
+{name:"6. Data engineering",topics:[
+T("dw","Data warehousing",10,"Star schema and analytical databases","Model orders as a star schema","Fact and dimension tables are clear",[R("Data Engineering Zoomcamp (warehouse module)","https://github.com/DataTalksClub/data-engineering-zoomcamp/tree/main/03-data-warehouse","GitHub + video","Free","Assumes SQL",1)]),
+T("de","ETL and data engineering fundamentals",40,"Build a pipeline from source to dashboard","One scheduled pipeline, end to end","It runs without manual steps",[R("Data Engineering Zoomcamp","https://datatalks.club/courses/de-zoomcamp","Course","Free","Self-paced; technical",1)])]},
+{name:"7. ML and Generative AI",topics:[
+T("ml","Machine learning fundamentals",20,"Train, test and judge a simple model","Predict a yes/no outcome such as returns","You can explain accuracy and its limits",[R("Google Machine Learning Crash Course","https://developers.google.com/machine-learning/crash-course","Course","Free"),R("Kaggle: Intro to Machine Learning","https://www.kaggle.com/learn/intro-to-machine-learning","Interactive","Free")]),
+T("ai","Generative AI for analytics",10,"Use AI to write queries and summarise, then verify","Have AI draft SQL and check every result","You catch at least one AI mistake",[R("Google Skills","https://www.skills.google/","Courses + labs","Conditional","Some content needs credits or payment")])]},
+{name:"8. Portfolio and certification",topics:[
+T("pr1","Project 1: Operations report",10,"Excel: orders, TAT and returns","Use sample or public data, never company data","One-page summary with 3 actions",[R("Kaggle datasets","https://www.kaggle.com/datasets","Datasets","Free","Check each licence"),R("data.gov.in","https://data.gov.in","Datasets","Free")]),
+T("pr2","Project 2: SQL and Power BI dashboard",20,"Database to dashboard","Model, query and visualise a sales dataset","Published report and written findings",[R("Kaggle datasets","https://www.kaggle.com/datasets","Datasets","Free","Check each licence")]),
+T("pr3","Capstone: Python analysis",25,"Clean, analyse, predict, present","Put the code and report on GitHub","A stranger can follow your work",[R("GitHub","https://github.com","Portfolio","Free")])]}
+]};
+
+let paths={da:{...DA,done:{},extra:{}}},current=null;
+const say=t=>$("#status").textContent=t;
+const topics=p=>p.stages.flatMap(s=>s.topics);
+const pct=p=>{const a=topics(p);return a.length?Math.round(a.filter(t=>p.done[t.id]).length/a.length*100):0};
+const safe=u=>typeof u==="string"&&u.startsWith("https://");
+
+/* storage: this browser only */
+function doc(p){return p.builtin?{done:p.done,extra:p.extra}:{title:p.title,meta:p.meta,stages:p.stages,done:p.done,extra:p.extra,created:p.created}}
+const dump=()=>JSON.stringify(Object.fromEntries(Object.values(paths).map(p=>[p.id,doc(p)])));
+function save(){try{localStorage.setItem("la",dump());say("")}catch(e){say("This browser is not saving data. Use Back up on the Dashboard before closing.")}}
+function absorb(id,d){
+ const base={done:{...(d.done||{})},extra:{...(d.extra||{})}};
+ if(id==="da")paths.da={...DA,...base};
+ else if(Array.isArray(d.stages)&&/^p\d+$/.test(id))paths[id]={id,title:String(d.title),meta:d.meta,stages:d.stages,created:d.created,...base};
+}
+function init(){try{const d=JSON.parse(localStorage.getItem("la")||"{}");for(const id in d)absorb(id,d[id])}catch(e){}render()}
+function download(name,text,type){const a=el("a",{href:URL.createObjectURL(new Blob([text],{type})),download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+/* views */
+let view="learn";
+const NAV=[["learn","Learn"],["paths","My plans"],["dash","Dashboard"]];
+function go(v){view=v;NAV.forEach(([k])=>0);document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!=="v-"+v);render();scrollTo(0,0)}
+function open_(id){current=id;go("path")}
+function render(){
+ $("#nav").replaceChildren(...NAV.map(([k,n])=>el("button",{onclick:()=>go(k),"aria-current":(view===k||(view==="path"&&k==="paths"))?"page":"false"},n)));
+ if(view==="paths")renderPaths();if(view==="path")renderPath();if(view==="dash")renderDash();
+}
+const bar=n=>el("div",{class:"bar"},el("i",{style:"width:"+n+"%"}));
+function renderPaths(){
+ $("#v-paths").replaceChildren(el("h1",{},"My plans"),...Object.values(paths).map(p=>el("div",{class:"card"},el("h3",{},p.title),el("div",{class:"mut"},pct(p)+"% complete · "+topics(p).length+" topics"),bar(pct(p)),el("div",{class:"row"},el("button",{class:"pri",onclick:()=>open_(p.id)},"Open"),!p.builtin&&delBtn(p.id)))));
+}
+function delBtn(id){const b=el("button",{},"Delete");b.onclick=async()=>{if(b.textContent==="Delete"){b.textContent="Tap again to delete";return}delete paths[id];save();render()};return b}
+function link(r){
+ const free=r.cost==="Free";
+ return el("div",{class:"res"},safe(r.url)?el("a",{href:r.url,target:"_blank",rel:"noopener noreferrer"},r.title):el("span",{},r.title),
+ el("div",{class:"row mut"},el("span",{class:"tag"+(free?"":" w")},r.cost||"Cost unknown"),el("span",{},r.type||""),r.note?el("span",{},"· "+r.note):null,r.checked?el("span",{class:"tag"},"Checked Dec 2026"):null));
+}
+const finder=q=>[["YouTube","https://www.youtube.com/results?search_query="],["Coursera","https://www.coursera.org/search?query="],["edX","https://www.edx.org/search?q="],["Class Central","https://www.classcentral.com/search?q="],["GitHub","https://github.com/search?q="],["Udemy","https://www.udemy.com/courses/search/?q="]].map(([n,u])=>el("a",{href:u+encodeURIComponent(q),target:"_blank",rel:"noopener noreferrer"},n));
+function renderPath(){
+ const p=paths[current];if(!p){go("paths");return}
+ const opened=new Set([...document.querySelectorAll("#v-path details[open]")].map(d=>d.dataset.k));
+ const hrs=topics(p).reduce((a,t)=>a+(+t.hours||0),0);
+ $("#v-path").replaceChildren(...[el("h1",{},p.title),
+ el("div",{class:"mut"},pct(p)+"% complete · about "+hrs+" hours (estimate)"),bar(pct(p)),
+ !p.builtin&&el("p",{class:"tag w"},"Study template, not researched. Pick resources from the searches and add them."),
+ p.builtin&&el("p",{class:"mut"},"Official sources. Only items tagged “Checked” were looked up on 23 Dec 2026; confirm terms on each site."),
+ el("details",{"data-k":"sch"},el("summary",{},"Study schedule"),schedule(p)),
+ ...p.stages.flatMap(s=>[el("h2",{},s.name),...s.topics.map(t=>{
+  const cb=el("input",{type:"checkbox",class:"chk",checked:!!p.done[t.id],"aria-label":"Done: "+t.name,onchange:()=>{p.done[t.id]=cb.checked;save();renderPath()}});
+  return el("div",{class:"card"+(p.done[t.id]?" done":"")},el("div",{class:"row",style:"flex-wrap:nowrap"},cb,el("div",{},el("h3",{},t.name),el("div",{class:"mut"},"~"+t.hours+" h · "+t.objective))),
+  el("details",{"data-k":t.id},el("summary",{},"Resources, practice, test"),
+   ...[...(t.resources||[]),...(p.extra[t.id]||[])].map(link),addForm(p,t),
+   el("p",{},el("b",{},"Practice: "),t.exercise||""),el("p",{},el("b",{},"Done when: "),t.doneWhen||""),
+   el("p",{class:"row"},el("span",{class:"mut"},"Find more:"),...finder((p.builtin?t.name:p.title+" "+t.name)+" free course")),
+    ));
+ })])].filter(Boolean));
+ document.querySelectorAll("#v-path details").forEach(d=>d.open=opened.has(d.dataset.k));
+}
+function schedule(p){
+ const w=+(p.meta?.hours||$("#hours").value)||7;let week=1,used=0;const rows=[];
+ topics(p).filter(t=>!p.done[t.id]).forEach(t=>{const h=+t.hours||1,from=week;used+=h;while(used>w){used-=w;week++}rows.push(el("div",{class:"res"},el("b",{},from===week?"Week "+from:"Weeks "+from+"–"+week),": "+t.name))});
+ return el("div",{},el("p",{class:"mut"},"At "+w+" h/week: about "+Math.round(w/6*10)/10+" h a day, 6 days a week. About "+Math.ceil(week/4.3)+" months left."),...rows);
+}
+function rows(){return Object.values(paths).flatMap(p=>p.stages.flatMap(s=>s.topics.flatMap(t=>[...(t.resources||[]),...(p.extra[t.id]||[])].map(r=>({plan:p.title,stage:s.name,topic:t.name,status:p.done[t.id]?"Done":"Pending",resource:r.title,type:r.type,cost:r.cost,note:r.note,url:r.url})))))}
+function renderDash(){
+ const all=rows(),ps=Object.values(paths),ts=ps.flatMap(p=>topics(p).map(t=>!!p.done[t.id]));
+ const k=[["Plans",ps.length],["Topics",ts.length],["Topics done",ts.filter(Boolean).length],["Resources",all.length],["Free",all.filter(r=>r.cost==="Free").length],["Paid or conditional",all.filter(r=>r.cost!=="Free").length]];
+ const msg=el("div",{class:"mut",role:"status"});
+ $("#v-dash").replaceChildren(el("h1",{},"Dashboard"),el("div",{class:"grid"},...k.map(([n,v])=>el("div",{class:"card"},el("div",{style:"font-size:1.8rem;font-weight:700"},String(v)),el("div",{class:"mut"},n)))),
+ ...ps.map(p=>el("div",{class:"card"},el("h3",{},p.title),bar(pct(p)),el("div",{class:"mut"},pct(p)+"%"))),
+ el("div",{class:"row"},
+ el("button",{class:"pri",onclick:()=>{const cols=Object.keys(all[0]);const q=v=>{let x=String(v??"");if(/^[=+\-@]/.test(x))x="'"+x;return'"'+x.replace(/"/g,'""')+'"'};download("learning-database.csv","\ufeff"+[cols.join(","),...all.map(r=>cols.map(c=>q(r[c])).join(","))].join("\r\n"),"text/csv")}},"Download for Excel (CSV)"),
+ el("button",{onclick:()=>download("learnatlas-backup.json",dump(),"application/json")},"Back up"),
+ el("label",{},"Restore a backup",el("input",{type:"file",accept:".json",onchange:async e=>{try{const d=JSON.parse(await e.target.files[0].text());for(const id in d)absorb(id,d[id]);save();render()}catch(x){msg.textContent="That file is not a LearnAtlas backup."}}}))),msg);
+}
+
+/* add own link */
+function addForm(p,t){
+ const n=el("input",{placeholder:"Name","aria-label":"Resource name",required:true}),u=el("input",{type:"url",placeholder:"https://…","aria-label":"Resource link",required:true});
+ return el("details",{"data-k":"add"+t.id},el("summary",{},"Add your own link"),el("form",{class:"grid",onsubmit:e=>{e.preventDefault();if(!safe(u.value.trim())){say("Links must start with https://");return}(p.extra[t.id]||=[]).push({title:n.value.trim(),url:u.value.trim(),type:"My link",cost:"Not checked"});save();renderPath()}},n,u,el("button",{},"Add")));
+}
+/* template plan for any subject */
+const STEPS=[["Foundation","Learn what it is and the key words","Write a one-page summary","You can explain it to a colleague"],["Beginner","Cover the basic skills","Do 10 small exercises","You can do them without notes"],["Intermediate","Handle realistic tasks","Solve 3 real-life problems","Your answers hold up to a check"],["Advanced","Go deep in one specialisation","Teach one topic to someone","You can answer their questions"],["Practice project","Apply the skills end to end","Finish one complete project","It works and is documented"],["Portfolio","Show your work","Publish or present 2 projects","A stranger can understand them"],["Certification preparation","Check the exam syllabus and practise","Take a practice test","You score 80% or more"]];
+$("#f").onsubmit=e=>{
+ e.preventDefault();
+ const title=$("#subject").value.trim();if(!title)return;
+ const id="p"+Date.now(),h=+$("#hours").value||7;
+ paths[id]={id,title,meta:{hours:h},done:{},extra:{},created:Date.now(),stages:STEPS.map(([name,objective,exercise,doneWhen],i)=>({name:(i+1)+". "+name,topics:[{id:"t"+i,name,hours:12,objective,exercise,doneWhen,resources:[]}]}))};
+ save();open_(id);
+};
+document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>open_(b.dataset.open));
+render();init();
+</script>
+</body>
+</html>
